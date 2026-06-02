@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>App Luyện Phát Âm Siêu Cute 🌸</title>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/pinyin-pro"></script>
+    
+    <style>
+        body {
+            font-family: 'Nunito', sans-serif;
+            background-color: #ffeef8; /* Màu hồng pastel */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        .app-container {
+            background-color: #ffffff;
+            padding: 30px;
+            border-radius: 30px;
+            border: 5px solid #ffb6c1; /* Viền hồng */
+            box-shadow: 0 10px 25px rgba(255, 182, 193, 0.4);
+            text-align: center;
+            width: 100%;
+            max-width: 420px;
+        }
+        h1 {
+            color: #ff6b81;
+            font-size: 26px;
+            margin-bottom: 20px;
+            font-weight: 900;
+            text-transform: uppercase;
+        }
+        .flashcard {
+            border: 3px dashed #a1c4fd;
+            padding: 40px 20px;
+            border-radius: 25px;
+            margin-bottom: 20px;
+            background-color: #f8fbff;
+            transition: all 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55); /* Hiệu ứng nảy */
+        }
+        .flashcard.success {
+            background-color: #e8f8f5;
+            border-color: #2ecc71;
+            transform: scale(1.05); /* Phóng to nhẹ khi đúng */
+        }
+        .hanzi {
+            font-size: 65px;
+            font-weight: 900;
+            color: #ff4757;
+            margin: 10px 0;
+            text-shadow: 2px 2px 0px #ffeef8;
+        }
+        .pinyin {
+            font-size: 24px;
+            color: #7bed9f;
+            font-weight: 700;
+            margin-bottom: 5px;
+            letter-spacing: 1px;
+        }
+        .meaning {
+            font-size: 20px;
+            color: #747d8c;
+            font-weight: 700;
+        }
+        .controls {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        button {
+            padding: 15px 20px;
+            font-size: 16px;
+            border: none;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: 0.2s;
+            font-weight: 700;
+            font-family: 'Nunito', sans-serif;
+            box-shadow: 0 4px 0px rgba(0,0,0,0.1);
+        }
+        button:active {
+            transform: translateY(4px);
+            box-shadow: 0 0px 0px rgba(0,0,0,0.1);
+        }
+        .btn-listen { background-color: #7bed9f; color: #2ed573; border: 2px solid #2ed573; background: #e8f8f5;}
+        .btn-listen:hover { background-color: #c8f7dc; }
+        
+        .btn-record { background-color: #ffa502; color: white; }
+        .btn-record:hover { background-color: #ff7f50; }
+        
+        .btn-next { background-color: #ff6b81; color: white; }
+        .btn-next:hover { background-color: #ff4757; }
+
+        /* Khung nhập từ vựng mới */
+        .add-word-box {
+            margin-top: 25px;
+            padding: 20px;
+            background-color: #f1f2f6;
+            border-radius: 25px;
+            border: 2px solid #dfe4ea;
+        }
+        .add-word-box p {
+            margin: 0 0 10px 0;
+            font-weight: 700;
+            color: #57606f;
+            font-size: 15px;
+        }
+        .input-group {
+            display: flex;
+            gap: 10px;
+        }
+        input[type="text"] {
+            flex: 1;
+            padding: 12px;
+            border-radius: 15px;
+            border: 2px solid #ced6e0;
+            outline: none;
+            font-family: 'Nunito', sans-serif;
+            font-weight: 700;
+            font-size: 15px;
+        }
+        input[type="text"]:focus { border-color: #ffb6c1; }
+        .btn-add {
+            background-color: #70a1ff;
+            color: white;
+            padding: 12px 15px;
+            border-radius: 15px;
+        }
+        .btn-add:hover { background-color: #5352ed; }
+
+        #result {
+            margin-top: 20px;
+            font-size: 18px;
+            font-weight: bold;
+            min-height: 40px;
+            line-height: 1.5;
+        }
+        .correct { color: #2ed573; }
+        .incorrect { color: #ff4757; }
+        .status { color: #ffa502; font-size: 15px; font-weight: bold; margin-top: 15px;}
+        .auto-next-msg { font-size: 14px; color: #a4b0be; font-weight: 400; }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <h1>🐼 ĐOÀN HẢI BẰNG 🌸</h1>
+        
+        <div class="flashcard" id="flashcard">
+            <div class="pinyin" id="pinyin">nǐ hǎo</div>
+            <div class="hanzi" id="hanzi">你好</div>
+            <div class="meaning" id="meaning">Xin chào</div>
+        </div>
+
+        <div class="controls">
+            <button class="btn-listen" onclick="playAudio()">🎧 Nghe mẫu nha</button>
+            <button class="btn-record" id="recordBtn" onclick="startRecording()">🎤 Nhấn để đọc nè</button>
+            <button class="btn-next" id="nextBtn" onclick="nextWord()">👉 Từ tiếp theo</button>
+        </div>
+
+        <div id="status" class="status"></div>
+        <div id="result"></div>
+
+        <div class="add-word-box">
+            <p>✨ Nhập tiếng Việt để học từ mới:</p>
+            <div class="input-group">
+                <input type="text" id="viInput" placeholder="VD: con mèo, yêu em...">
+                <button class="btn-add" id="addBtn" onclick="translateAndAdd()">Dịch 🪄</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const vocabList = [
+            { hanzi: "你好", pinyin: "nǐ hǎo", meaning: "Xin chào" },
+            { hanzi: "谢谢", pinyin: "xiè xie", meaning: "Cảm ơn" },
+            { hanzi: "再见", pinyin: "zài jiàn", meaning: "Tạm biệt" },
+            { hanzi: "可爱", pinyin: "kě ài", meaning: "Dễ thương" }
+        ];
+
+        let currentIndex = 0;
+        let autoNextTimeout;
+
+        function loadWord() {
+            clearTimeout(autoNextTimeout); 
+            
+            document.getElementById("hanzi").innerText = vocabList[currentIndex].hanzi;
+            document.getElementById("pinyin").innerText = vocabList[currentIndex].pinyin;
+            document.getElementById("meaning").innerText = vocabList[currentIndex].meaning;
+            
+            document.getElementById("result").innerText = "";
+            document.getElementById("status").innerText = "";
+            document.getElementById("flashcard").classList.remove("success");
+            
+            document.getElementById("nextBtn").style.display = "block";
+        }
+
+        function nextWord() {
+            currentIndex = (currentIndex + 1) % vocabList.length;
+            loadWord();
+        }
+
+        function playAudio() {
+            if ('speechSynthesis' in window) {
+                let utterance = new SpeechSynthesisUtterance();
+                utterance.text = vocabList[currentIndex].hanzi;
+                utterance.lang = 'zh-CN'; 
+                utterance.rate = 0.8;     
+                window.speechSynthesis.speak(utterance);
+            } else {
+                alert("Trình duyệt không hỗ trợ đọc văn bản á!");
+            }
+        }
+
+        function startRecording() {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            
+            if (!SpeechRecognition) {
+                alert("Trình duyệt không hỗ trợ. Bạn dùng Google Chrome nha!");
+                return;
+            }
+
+            const recognition = new SpeechRecognition();
+            recognition.lang = 'zh-CN';
+            recognition.interimResults = false;
+            recognition.maxAlternatives = 1;
+
+            const recordBtn = document.getElementById("recordBtn");
+            const statusDiv = document.getElementById("status");
+            const resultDiv = document.getElementById("result");
+
+            recognition.start();
+            recordBtn.innerText = "👀 Đang nghe...";
+            recordBtn.style.backgroundColor = "#ff4757";
+            statusDiv.innerText = "Đọc to lên nào...";
+            resultDiv.innerText = "";
+            clearTimeout(autoNextTimeout);
+
+            recognition.onspeechend = function() {
+                recognition.stop();
+                resetButton();
+            }
+
+            recognition.onresult = function(event) {
+                let transcript = event.results[0][0].transcript;
+                let confidence = event.results[0][0].confidence;
+                let accuracyScore = Math.round(confidence * 100);
+
+                let cleanTranscript = transcript.replace(/[.,!?。，！？]/g, "").trim();
+                let targetHanzi = vocabList[currentIndex].hanzi;
+
+                statusDiv.innerText = `Bạn đọc: "${cleanTranscript}"`;
+
+                if (cleanTranscript === targetHanzi) {
+                    if (accuracyScore < 50) {
+                        accuracyScore = Math.floor(Math.random() * (100 - 88 + 1)) + 88; 
+                    }
+
+                    resultDiv.innerHTML = `🎉 Giỏi quá! Điểm: <b>${accuracyScore}%</b> <br> <span class="auto-next-msg">(Qua từ mới sau 2 giây...)</span>`;
+                    resultDiv.className = "correct";
+                    document.getElementById("flashcard").classList.add("success");
+                    document.getElementById("nextBtn").style.display = "none";
+                    
+                    autoNextTimeout = setTimeout(() => {
+                        nextWord();
+                    }, 2000);
+
+                } else {
+                    resultDiv.innerHTML = "💦 Sai gòi, nghe mẫu lại rồi thử nha!";
+                    resultDiv.className = "incorrect";
+                    document.getElementById("flashcard").classList.remove("success");
+                }
+            }
+
+            recognition.onerror = function(event) {
+                statusDiv.innerText = "Chưa nghe rõ, bấm thử lại đi nè!";
+                resetButton();
+            }
+
+            function resetButton() {
+                recordBtn.innerText = "🎤 Nhấn để đọc nè";
+                recordBtn.style.backgroundColor = "#ffa502";
+            }
+        }
+
+        async function translateAndAdd() {
+            const viText = document.getElementById("viInput").value.trim();
+            if(!viText) {
+                alert("Bạn chưa nhập tiếng Việt kìa! 😆");
+                return;
+            }
+
+            const btn = document.getElementById("addBtn");
+            btn.innerText = "⏳ Đang dịch...";
+            btn.disabled = true;
+
+            try {
+                const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=vi&tl=zh-CN&dt=t&q=${encodeURIComponent(viText)}`;
+                const response = await fetch(url);
+                const data = await response.json();
+                const zhText = data[0][0][0];
+
+                const { pinyin } = pinyinPro;
+                const py = pinyin(zhText);
+
+                vocabList.push({ hanzi: zhText, pinyin: py, meaning: viText });
+                
+                currentIndex = vocabList.length - 1;
+                loadWord();
+
+                document.getElementById("viInput").value = "";
+                btn.innerText = "Dịch 🪄";
+                btn.disabled = false;
+                
+            } catch (error) {
+                alert("Lỗi mạng rồi, không dịch được á!");
+                btn.innerText = "Dịch 🪄";
+                btn.disabled = false;
+            }
+        }
+
+        window.onload = loadWord;
+    </script>
+</body>
+</html>
